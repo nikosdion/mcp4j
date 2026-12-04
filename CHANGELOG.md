@@ -42,3 +42,4 @@ MCP4j 0.0.1
 + Tool-surface parity audit (tests/parity/compare-tool-surface.php): every one of the 249 ported tools
   verified against the original joomla-mcp-php project's name/parameters/annotations, with a
   plan-sourced allow-list for the handful of deliberate, documented deviations
+# [LOW] Fixed a PHP error in the prune sessions task leaving it locked and its failure unrecorded

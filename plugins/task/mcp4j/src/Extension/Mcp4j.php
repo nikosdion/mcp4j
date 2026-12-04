@@ -51,8 +51,31 @@ final class Mcp4j extends CMSPlugin implements SubscriberInterface, DatabaseAwar
 
 		return [
 			'onTaskOptionsList' => 'advertiseRoutines',
-			'onExecuteTask'     => 'standardRoutineHandler',
+			'onExecuteTask'     => 'executeRoutine',
 		];
+	}
+
+	/**
+	 * Runs one of this plugin's task routines, reporting a PHP \Error as an exception.
+	 *
+	 * Joomla's Task::run() only catches \Exception. An \Error would leave the task locked, its failure
+	 * unrecorded and, while it stays locked, the web scheduler running nothing at all.
+	 *
+	 * @param   ExecuteTaskEvent  $event  The onExecuteTask event.
+	 *
+	 * @throws  \RuntimeException  When the routine throws a PHP \Error.
+	 * @since   0.0.1
+	 */
+	public function executeRoutine(ExecuteTaskEvent $event): void
+	{
+		try
+		{
+			$this->standardRoutineHandler($event);
+		}
+		catch (\Error $e)
+		{
+			throw new \RuntimeException($e->getMessage(), (int) $e->getCode(), $e);
+		}
 	}
 
 	private function pruneSessions(ExecuteTaskEvent $event): int
