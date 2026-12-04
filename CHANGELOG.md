@@ -9,7 +9,6 @@ MCP4j 0.0.1
 ! Replaced ad hoc URL-scheme parsing with joomla/uri's UriImmutable in the Panopticon core-update tools
 ! Loosened content_articles_create's overly strict core.manage requirement to match core's core.create
 + Initial project scaffolding: package, component, and webservices plugin skeletons
-# [LOW] Fixed users_levels_update refusing unrelated edits to access levels that include a Super User group
 + MCP session persistence design: #__mcp4j_sessions schema, SessionManager helper, session_ttl and
   prune_on_request component options, plg_task_mcp4j scheduled task for pruning expired sessions
 + MCP tool framework: #[McpTool]/#[Schema]/#[ToolRequirements] attributes, schema generation, tool
@@ -42,4 +41,5 @@ MCP4j 0.0.1
 + Tool-surface parity audit (tests/parity/compare-tool-surface.php): every one of the 249 ported tools
   verified against the original joomla-mcp-php project's name/parameters/annotations, with a
   plan-sourced allow-list for the handful of deliberate, documented deviations
+# [LOW] Fixed users_levels_update refusing unrelated edits to access levels that include a Super User group
 # [LOW] Fixed a PHP error in the prune sessions task leaving it locked and its failure unrecorded
