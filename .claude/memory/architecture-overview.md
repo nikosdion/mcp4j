@@ -69,7 +69,7 @@ architecture, bottom to top:
   categories tree, `AbstractAtsTool` for the Ticket System). Owned by whichever plan created it; extend
   by subclassing/composition, never edit in place from an unrelated category.
 
-Testing: a pure unit suite (`phpunit -c phpunit.xml`, no Joomla, `tests/unit/Mapper/<Category>/...`) plus
+Testing (`composer test` / `phing test` run both suites; the integration one may run on a remote host): a pure unit suite (`phpunit -c phpunit.xml`, no Joomla, `tests/unit/Mapper/<Category>/...`) plus
 a Docker-based E2E suite (`tests/integration/run-tests.sh`, real Joomla over real HTTP, one test class per
 tool class under `tests/integration/src/Tests/<Category>/`) across the full Joomla/PHP support matrix.
 `tests/parity/compare-tool-surface.php` cross-checks every tool's name/parameters/annotations against the

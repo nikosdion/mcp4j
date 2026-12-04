@@ -18,6 +18,21 @@
     "league/commonmark": "^2.7",
     "joomla/uri": "^3.0"
   },
+  "scripts": {
+    "test": [
+      "@test:unit",
+      "@test:integration"
+    ],
+    "test:unit": [
+      "@composer install --no-interaction --quiet",
+      "phpunit -c phpunit.xml"
+    ],
+    "test:integration": [
+      "Composer\\Config::disableProcessTimeout",
+      "@composer install --no-interaction --quiet",
+      "tests/integration/run-tests.sh"
+    ]
+  },
   "config": {
     "vendor-dir": "component/backend/vendor",
     "platform": {

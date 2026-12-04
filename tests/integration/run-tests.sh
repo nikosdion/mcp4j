@@ -12,6 +12,11 @@
 #   tests/integration/run-tests.sh 4.4 5.4          # Joomla 4.4 and 5.4
 #   tests/integration/run-tests.sh 6 --keep         # leave the stack running
 #   tests/integration/run-tests.sh 6 -- --filter=InitializeTest
+#   tests/integration/run-tests.sh --down           # take down a stack left by --keep
+#   tests/integration/run-tests.sh --host=HOST      # run everything on HOST over SSH, or "local"
+#   tests/integration/run-tests.sh --down --slot=N  # which kept slot, on a remote host
+#
+# The default host is e2e.docker.host (see "Remote E2E hosts" in ../buildfiles/README.md).
 #
 # Arguments before a bare `--` that look like a Joomla version (a full
 # version, a branch, or a bare major — 4, 4.4, 5.4.1, 6, ...) select which
@@ -49,6 +54,35 @@ else
 fi
 command -v docker >/dev/null 2>&1 || die "Docker is not installed or not on PATH."
 
+# ---------------------------------------------------------------------------
+# Local or remote host. In remote mode everything below runs on that host instead, and e2e_remote exits
+# with its status. This comes before anything which needs Docker or sets a trap.
+# ---------------------------------------------------------------------------
+E2E_REMOTE_SH="${REPO_ROOT}/../buildfiles/docker/e2e/remote.sh"
+# A nested linked worktree has no ../buildfiles of its own: use the one next to the main repository.
+[ -f "${E2E_REMOTE_SH}" ] || E2E_REMOTE_SH="$(dirname "$(git -C "${REPO_ROOT}" rev-parse --path-format=absolute --git-common-dir)")/../buildfiles/docker/e2e/remote.sh"
+[ -f "${E2E_REMOTE_SH}" ] || die "buildfiles not found. Check out akeeba/buildfiles next to this repository."
+# shellcheck source=/dev/null
+. "${E2E_REMOTE_SH}"
+
+E2E_HARNESS_DIR="${SCRIPT_DIR}"
+E2E_CONFIG_FILE="${SCRIPT_DIR}/docker/.env"
+E2E_COMPOSE_FILE="${SCRIPT_DIR}/docker/docker-compose.yml"
+E2E_PORTS=(WEB_PORT)
+E2E_INCLUDE=(".:component/backend/vendor" ".:tests/integration/inbox/extensions")
+E2E_ENV=(JOOMLA_MATRIX PHP_VERSION)
+E2E_KEEP_FLAGS=(--keep)
+E2E_DOWN_HINT="tests/integration/run-tests.sh --down --slot=N"
+
+e2e_remote "${BASH_SOURCE[0]}" "$@"
+
+# quick.sh comes through here: remote slots belong to the script which claimed them, so it must be this one
+# for it to find the stack --keep left behind.
+if [ "${1:-}" = "--quick" ]; then
+	shift
+	MCP4J_QUICK=1 exec "${SCRIPT_DIR}/quick.sh" "$@"
+fi
+
 cd "${DOCKER_DIR}"
 
 # ---------------------------------------------------------------------------
@@ -56,12 +90,23 @@ cd "${DOCKER_DIR}"
 # ---------------------------------------------------------------------------
 REQUESTED_VERSIONS=()
 KEEP=0
+ONLY_DOWN=0
 PHPUNIT_ARGS=()
 
 while [ $# -gt 0 ]; do
 	case "$1" in
 		--keep)
 			KEEP=1
+			shift
+			;;
+		--down)
+			ONLY_DOWN=1
+			shift
+			;;
+		--host|--slot)
+			shift 2   # read by e2e_remote above
+			;;
+		--host=*|--slot=*)
 			shift
 			;;
 		--)
@@ -86,6 +131,7 @@ done
 # ---------------------------------------------------------------------------
 [ -f .env ] || { cp env.dist .env; log "Created .env from env.dist"; }
 load_env_file
+e2e_apply_overrides   # on a remote host: this run's own port, over whatever .env says
 
 : "${JOOMLA_MATRIX:?JOOMLA_MATRIX is not set (see docker/matrix.env and buildfiles/docker/e2e/matrix)}"
 : "${DB_IMAGE:=mariadb:11.4}"
@@ -100,6 +146,12 @@ load_env_file
 # (mcp4j-itest, see docker-compose.yml) — export a default so every DC call below is pinned to a
 # project name, whether or not docker/.env or the process environment set one.
 export COMPOSE_PROJECT_NAME="${COMPOSE_PROJECT_NAME:-mcp4j-itest}"
+
+if [ "${ONLY_DOWN}" -eq 1 ]; then
+	DC down -v --remove-orphans || die "Could not bring the stack down."
+	ok "Stack down"
+	exit 0
+fi
 
 # Looks up the PHP version paired with a Joomla version in JOOMLA_MATRIX. Prints nothing
 # (and returns non-zero) if that exact string isn't a matrix entry's Joomla side.
@@ -185,10 +237,14 @@ teardown_stack() {
 	ok "Stack down"
 }
 
+# Empties the web root and makes it ours again. fix_permissions() gives it to the container's www-data, which
+# on a Linux host (rootless Docker in particular) is a user we can neither delete the files of nor unpack
+# Joomla over. A container can: it hands the directory to whoever owns its parent, as seen from inside.
 clean_www() {
 	log "Cleaning web root"
-	rm -rf "${WWW_DIR:?}"/* 2>/dev/null || \
-		docker run --rm -v "${WWW_DIR}:/work" alpine:3 sh -c 'rm -rf /work/*' || true
+	docker run --rm --security-opt label=disable -v "${DOCKER_DIR}:/work" alpine:3 \
+		sh -c 'find /work/www -mindepth 1 -delete && chown "$(stat -c %u:%g /work)" /work/www' \
+		|| die "Could not clean the web root (${WWW_DIR})."
 }
 
 reset_database() {
@@ -518,7 +574,7 @@ for pair in "${PAIRS[@]}"; do
 done
 
 if [ "${KEEP}" -eq 1 ]; then
-	warn "Leaving the Docker stack up (--keep). Tear it down with: (cd ${DOCKER_DIR} && docker compose down -v)"
+	warn "Leaving the Docker stack up (--keep). Tear it down with: tests/integration/run-tests.sh --down (add the same --host, if you gave one)"
 else
 	teardown_stack
 fi
@@ -538,6 +594,6 @@ while [ "${i}" -lt "${#SUMMARY_PAIR[@]}" ]; do
 done
 
 echo
-log "Run the (host-side) unit suite with: phpunit -c phpunit.xml"
+log "Run the (host-side) unit suite with: composer test:unit"
 
 exit "${OVERALL_STATUS}"

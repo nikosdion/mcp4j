@@ -35,6 +35,9 @@ changes.
 
 ## Quick start
 
+`composer test` (or `phing test`) runs the unit suite and then the whole integration matrix. To run only
+the integration suite, or part of it:
+
 ```
 tests/integration/run-tests.sh                     # the whole JOOMLA_MATRIX: 4.4, 5.4, latest 6
 tests/integration/run-tests.sh 6                    # latest Joomla 6 only
@@ -112,8 +115,30 @@ documented, stable API — the login()/`AuthenticationFailed` bug this suite alr
 is a direct example. Re-run `audit-e2e-matrix` periodically to keep `JOOMLA_MATRIX` current as new
 Joomla releases ship, the declared floor/ceiling in `script.mcp4j.php` moves, or PHP 8.6 ships.
 
+## Remote hosts
+
+`run-tests.sh` and `quick.sh` run either on this machine or entirely on another one over SSH, through
+`buildfiles/docker/e2e/remote.sh` (settings, slots and what the host needs: "Remote E2E hosts" in
+`../buildfiles/README.md`). The default is `e2e.docker.host` from the Phing properties files.
+
+```
+tests/integration/run-tests.sh --host=local          # force this machine
+tests/integration/run-tests.sh 6 --keep              # keeps a slot on the host...
+tests/integration/quick.sh --reinstall               # ...which quick.sh then re-uses
+tests/integration/run-tests.sh --down                # takes it down
+```
+
+Each remote run gets its own Compose project and port. The third-party packages in `inbox/extensions/`
+are sent along; Joomla itself is downloaded on the host.
+
+There is **one kept stack per working tree**: versions are positional arguments, so they do not tell remote
+slots apart. Any later run from the same tree, `composer test` included, takes over the kept slot,
+provisions it afresh and, without `--keep`, takes it down at the end. A stack kept with `--host=...` is taken
+down with the same `--host=...`.
+
 ## Parallel runs from git worktrees
 
+This applies to runs on this machine; remote runs get their own project and port by themselves.
 Several `pkg_mcp4j` git worktrees (one per plan branch) can run this harness **at the same time**
 without colliding, as long as each uses its own Docker Compose project name and host port:
 

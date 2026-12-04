@@ -11,8 +11,16 @@
 # from git worktrees"), so this value is only ever the fallback for driving `docker compose` by hand.
 name: mcp4j-itest
 
+x-e2e-labels: &e2e-labels
+  org.akeeba.e2e: "1"
+
+networks:
+  default:
+    labels: *e2e-labels
+
 services:
   db:
+    labels: *e2e-labels
     image: ${DB_IMAGE:-mariadb:11.4}
     environment:
       MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootpw}
@@ -28,7 +36,11 @@ services:
       start_period: 5s
 
   web:
+    labels: *e2e-labels
+    # A fixed name per PHP version, so that parallel remote slots share one image instead of each keeping its own.
+    image: "mcp4j-itest-web:${PHP_VERSION:-8.3}"
     build:
+      labels: *e2e-labels
       context: .
       dockerfile: Dockerfile.web
       args:

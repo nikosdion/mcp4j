@@ -43,6 +43,12 @@
             depends="new-release,setup-properties,component-packages">
     </target>
 
+    <target name="test" description="Run the unit and integration test suites (delegates to composer test)">
+        <exec executable="composer" dir="${project.basedir}" checkreturn="true" passthru="true">
+            <arg value="test"/>
+        </exec>
+    </target>
+
     <target name="documentation" description="Creates the documentation packages">
         <echo>No documentation yet.</echo>
     </target>

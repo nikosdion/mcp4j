@@ -40,6 +40,12 @@ else
 fi
 command -v docker >/dev/null 2>&1 || die "Docker is not installed or not on PATH."
 
+# The kept stack lives wherever run-tests.sh put it, possibly on a remote host: go through run-tests.sh, which
+# knows, and comes back here on that machine. --keep tells the remote runner to leave the stack up afterwards.
+if [ -z "${MCP4J_QUICK:-}" ]; then
+	exec "${SCRIPT_DIR}/run-tests.sh" --quick --keep "$@"
+fi
+
 cd "${DOCKER_DIR}"
 
 # ---------------------------------------------------------------------------
@@ -50,6 +56,15 @@ PHPUNIT_ARGS=()
 
 while [ $# -gt 0 ]; do
 	case "$1" in
+		--keep)
+			shift   # added above, for the remote runner
+			;;
+		--host|--slot)
+			shift 2   # read by e2e_remote above
+			;;
+		--host=*|--slot=*)
+			shift
+			;;
 		--reinstall)
 			REINSTALL=1
 			shift
