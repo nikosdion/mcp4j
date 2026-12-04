@@ -74,7 +74,7 @@ final class Mcp4j extends CMSPlugin implements SubscriberInterface, DatabaseAwar
 		}
 		catch (\Error $e)
 		{
-			throw new \RuntimeException($e->getMessage(), (int) $e->getCode(), $e);
+			throw new \RuntimeException(get_class($e) . ': ' . $e->getMessage(), (int) $e->getCode(), $e);
 		}
 	}
 

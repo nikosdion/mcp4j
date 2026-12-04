@@ -13,8 +13,8 @@
  * `cli/joomla.php scheduler:run` process cannot be tampered with, so this boots Joomla itself and hands the
  * task plugin a database driver whose lockTable() throws.
  *
- * Prints `TASK_ID=<id>` before running the task, and `THROWN=<class> PREVIOUS=<class>: <message>` after it,
- * if the Scheduler survives to the end of the run.
+ * Prints `TASK_ID=<id>` before running the task, and `THROWN=<class> PREVIOUS=<class>: <message>` and
+ * `MESSAGE=<message Joomla logs>` after it, if the Scheduler survives to the end of the run.
  *
  * Run inside the `web` container:
  *   php /app/tests/integration/docker/run-broken-prune-task.php
@@ -107,3 +107,4 @@ printf(
 	$previous ? get_class($previous) : 'none',
 	$previous?->getMessage() ?? ''
 );
+echo 'MESSAGE=', $exception?->getMessage() ?? '', "\n";

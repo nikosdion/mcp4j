@@ -73,5 +73,7 @@ class PruneSessionsTaskTest extends TestCase
 			'THROWN=RuntimeException PREVIOUS=TypeError: Injected MCP4j routine fault',
 			$output
 		);
+		// The message Joomla logs names the type of the error.
+		$this->assertStringContainsString('MESSAGE=TypeError: Injected MCP4j routine fault', $output);
 	}
 }
